@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "am-renderai"
+version = "0.1.0"
+description = "AI video renderer ala Alight Motion dari preset XML + audio beat sync"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = ["numpy>=1.24", "Pillow>=10.0"]
+
+[project.scripts]
+amr = "cli.amr:main"
+
+[tool.setuptools]
+packages = ["core", "audio", "render", "cli"]
