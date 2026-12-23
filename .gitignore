@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+output/*
+!output/.gitkeep
+assets/*.mp4
+assets/*.mp3
+.tmp/

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<am-preset name="glow" width="1080" height="1920" fps="30">
+  <effect type="velocity" amount="1.05" smooth="0.7"/>
+  <effect type="zoom" amount="1.08" curve="easeInOut" keyframes="0:1.0;0.5:1.08;1:1.0"/>
+  <effect type="glow" amount="0.50"/>
+  <effect type="blur" amount="0.10"/>
+  <effect type="rgb_shift" amount="0.02"/>
+  <beat every="4" offset="0" transition="dissolve" cut="beat"/>
+</am-preset>

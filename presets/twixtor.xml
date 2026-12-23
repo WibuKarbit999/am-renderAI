@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<am-preset name="twixtor" width="1080" height="1920" fps="30">
+  <effect type="velocity" amount="0.75" smooth="0.9"/>
+  <effect type="zoom" amount="1.06" curve="easeOut" keyframes="0:1.0;0.7:1.06;1:1.0"/>
+  <effect type="blur" amount="0.35"/>
+  <effect type="glow" amount="0.35"/>
+  <beat every="8" offset="0" transition="dissolve" cut="beat"/>
+</am-preset>

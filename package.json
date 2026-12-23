@@ -1,0 +1,18 @@
+{
+  "name": "am-renderai",
+  "version": "0.1.0",
+  "description": "AI video renderer that learns Alight Motion style presets (.xml) and renders edits driven by audio beats",
+  "main": "cli/amr.py",
+  "scripts": {
+    "render": "python3 cli/amr.py",
+    "test": "python3 -m unittest discover -s tests -v"
+  },
+  "keywords": ["alight-motion", "video-editing", "beat-sync", "ffmpeg", "preset", "velocity", "twixtor"],
+  "license": "MIT",
+  "dependencies": {
+    "python": ">=3.9",
+    "ffmpeg": ">=5",
+    "numpy": ">=1.24",
+    "Pillow": ">=10"
+  }
+}

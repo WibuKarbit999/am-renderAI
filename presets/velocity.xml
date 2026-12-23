@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<am-preset name="velocity" width="1080" height="1920" fps="30">
+  <effect type="velocity" amount="1.6" smooth="0.2"/>
+  <effect type="zoom" amount="1.10" keyframes="0:1.0;0.5:1.10;1:1.02"/>
+  <effect type="shake" amount="0.25"/>
+  <effect type="blur" amount="0.20"/>
+  <effect type="glow" amount="0.20"/>
+  <effect type="rgb_shift" amount="0.05"/>
+  <beat every="2" offset="0" transition="whip" cut="beat"/>
+</am-preset>

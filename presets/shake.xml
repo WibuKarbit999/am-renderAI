@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<am-preset name="shake" width="1080" height="1920" fps="30">
+  <effect type="velocity" amount="1.3" smooth="0.1"/>
+  <effect type="zoom" amount="1.12" keyframes="0:1.0;0.25:1.12;0.5:1.04;0.75:1.12;1:1.0"/>
+  <effect type="shake" amount="0.6"/>
+  <effect type="blur" amount="0.15"/>
+  <effect type="rgb_shift" amount="0.15"/>
+  <beat every="1" offset="0" transition="cut" cut="beat"/>
+</am-preset>

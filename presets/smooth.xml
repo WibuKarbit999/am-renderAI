@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<am-preset name="smooth" width="1080" height="1920" fps="30">
+  <effect type="velocity" amount="1.0" smooth="0.6"/>
+  <effect type="zoom" amount="1.04" curve="easeInOut" keyframes="0:1.0;0.5:1.04;1:1.0"/>
+  <effect type="glow" amount="0.15"/>
+  <beat every="4" offset="0" transition="dissolve" cut="beat"/>
+</am-preset>

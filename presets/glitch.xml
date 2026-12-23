@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<am-preset name="glitch" width="1080" height="1920" fps="30">
+  <effect type="velocity" amount="1.5" smooth="0.0"/>
+  <effect type="zoom" amount="1.15" keyframes="0:1.0;0.3:1.15;0.6:1.05;1:1.0"/>
+  <effect type="shake" amount="0.4"/>
+  <effect type="rgb_shift" amount="0.30"/>
+  <effect type="blur" amount="0.10"/>
+  <beat every="1" offset="0" transition="cut" cut="beat"/>
+</am-preset>
