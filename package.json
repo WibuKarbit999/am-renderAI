@@ -2,7 +2,7 @@
   "name": "am-renderai",
   "version": "1.1.0",
   "description": "AI video renderer that learns Alight Motion style presets (.xml) and renders edits driven by audio beats",
-  "author": "Wibu Kwrbit",
+  "author": "Wibu Karbit",
   "main": "cli/amr.py",
   "scripts": {
     "render": "python3 cli/amr.py",
