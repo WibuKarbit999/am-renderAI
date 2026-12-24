@@ -18,6 +18,7 @@ from typing import Any
 class Keyframe:
     t: float  # 0..1 normalized, atau detik bila unit="s"
     v: float
+    curve: str = "linear"
 
     def __post_init__(self) -> None:
         if not (0.0 <= self.t <= 1.0):
@@ -43,7 +44,9 @@ class AMProject:
     raw: dict[str, Any] = field(default_factory=dict)
 
 
-_KF_PAIR = re.compile(r"^\s*(-?[\d.]+)\s*[:=]\s*(-?[\d.]+)\s*$")
+_KF_PAIR = re.compile(
+    r"^\s*(-?[\d.]+)\s*[:=]\s*(-?[\d.]+)(?:\s*[:=]\s*([A-Za-z_]+))?\s*$"
+)
 
 
 def _parse_keyframes(text: str | None, node: ET.Element | None = None) -> list[Keyframe]:
@@ -52,13 +55,15 @@ def _parse_keyframes(text: str | None, node: ET.Element | None = None) -> list[K
         for part in re.split(r"[;,\s]+", text.strip()):
             m = _KF_PAIR.match(part)
             if m:
-                kfs.append(Keyframe(float(m.group(1)), float(m.group(2))))
+                curve = (m.group(3) or "linear").lower()
+                kfs.append(Keyframe(float(m.group(1)), float(m.group(2)), curve))
     if node is not None:
         for ch in node:
             if ch.tag.lower() in ("keyframe", "kf"):
                 t = float(ch.get("t", ch.get("time", 0)))
                 v = float(ch.get("v", ch.get("value", 0)))
-                kfs.append(Keyframe(t, v))
+                curve = ch.get("curve", "linear").lower()
+                kfs.append(Keyframe(t, v, curve))
     return sorted(kfs, key=lambda k: k.t)
 
 

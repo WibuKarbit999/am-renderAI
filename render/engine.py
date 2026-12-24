@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from audio.analysis import AudioInfo, analyze_audio, grid_cuts
+from core.cdn import resolve_input
 from .presets import Preset
 
 FFMPEG = shutil.which("ffmpeg") or "ffmpeg"
@@ -54,15 +55,35 @@ class Renderer:
 
     # ---------- public ----------
 
-    def render(self, clips: list[Path], audio: Path | None, preset: Preset,
+    def render(self, clips: list[str | Path], audio: str | Path | None, preset: Preset,
                output: str | Path, beat_every: int | None = None,
                transition: str | None = None, dry: bool = False) -> Path:
         if not clips:
             raise RenderError("Minimal 1 clip dibutuhkan.")
+        # Resolusi input: izinkan path lokal & URL CDN
+        resolved_clips = []
+        temp_files = []
         for c in clips:
-            if not Path(c).exists():
-                raise RenderError(f"Clip tidak ditemukan: {c}")
-        info = analyze_audio(audio) if audio else None
+            p, is_temp = resolve_input(str(c))
+            resolved_clips.append(p)
+            if is_temp:
+                temp_files.append(p)
+        resolved_audio = None
+        audio_temp = None
+        if audio:
+            resolved_audio, is_audio_temp = resolve_input(str(audio))
+            if is_audio_temp:
+                audio_temp = resolved_audio
+        try:
+            info = analyze_audio(resolved_audio) if resolved_audio else None
+        except Exception as e:
+            # Bersihkan file temp jika gagal
+            for f in temp_files:
+                f.unlink(missing_ok=True)
+            if audio_temp:
+                audio_temp.unlink(missing_ok=True)
+            raise RenderError(f"Gagal analisis audio: {e}")
+            
         duration = info.duration if info else self._fallback_duration(clips, preset)
         beats = info.beats if info else []
 
@@ -80,9 +101,21 @@ class Renderer:
             if dry:
                 return output
             final = self._concat(segments, cuts, trans, audio, preset, output, tmp)
+            if dry:
+                return final
+            try:
+                from core.cdn import upload_file
+                upload_result = upload_file(final)
+                print(f"CDN URL: {upload_result.path}")
+            except Exception as e:
+                print(f"Peringatan: Gagal upload CDN ({e})")
             return final
-        finally:
+        except Exception as e:
             if not dry:
+                shutil.rmtree(tmp, ignore_errors=True)
+            raise RenderError(f"Gagal render: {e}")
+        finally:
+            if not dry and tmp.exists():
                 shutil.rmtree(tmp, ignore_errors=True)
 
     # ---------- internals ----------
@@ -209,8 +242,15 @@ class Renderer:
             offset = seg_durs[0] - td
             for i in range(1, n):
                 nxt = f"[x{i}]"
-                kind = "fade" if transition == "dissolve" else "slideleft"
-                if transition == "whip":
+                if transition == "dissolve":
+                    kind = "fade"
+                elif transition == "whip":
+                    kind = "slideleft"
+                elif transition == "spin":
+                    kind = "circleopen"
+                elif transition == "zoom":
+                    kind = "zoomblur"
+                else:
                     kind = "slideleft"
                 fparts.append(
                     f"{cur}[{i}:v]xfade=transition={kind}:duration={td:.3f}:"

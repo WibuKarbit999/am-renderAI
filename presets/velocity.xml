@@ -7,4 +7,8 @@
   <effect type="glow" amount="0.20"/>
   <effect type="rgb_shift" amount="0.05"/>
   <beat every="2" offset="0" transition="whip" cut="beat"/>
+  <!--
+    Transisi yang didukung: dissolve | whip | spin | zoom | cut
+    Contoh: <beat every="4" transition="spin"/>
+  -->
 </am-preset>

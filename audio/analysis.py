@@ -87,21 +87,46 @@ def _onset_envelope(x: np.ndarray, hop: int = 512) -> tuple[np.ndarray, float]:
 
 
 def _detect_peaks(env: np.ndarray, frame_dt: float, threshold_ratio: float = 0.25,
-                  min_gap: float = 0.18) -> list[float]:
+                  min_gap: float = 0.18, min_peak_height: float = 0.0) -> list[float]:
     if env.size < 3:
         return []
-    thr = float(np.percentile(env, 75)) * threshold_ratio + float(np.max(env)) * 0.35
-    if thr <= 0:
+    
+    # Improved threshold calculation
+    median_env = np.median(env)
+    std_env = np.std(env)
+    if std_env == 0:
+        std_env = 1.0
+    
+    # Adaptive threshold: combine percentile with dynamic threshold based on signal statistics
+    adaptive_threshold = max(min_peak_height, 
+                            median_env + std_env * 0.5,  # Mean + 0.5 * std
+                            np.percentile(env, 75) * threshold_ratio + 
+                            np.max(env) * 0.35)  # Original formula as fallback
+    
+    if adaptive_threshold <= 0:
         return []
+        
     gap = max(1, int(min_gap / frame_dt))
     peaks: list[int] = []
+    
+    # Enhanced peak detection with multiple criteria
     for i in range(1, env.size - 1):
-        if env[i] >= env[i - 1] and env[i] > env[i + 1] and env[i] > thr:
-            if peaks and i - peaks[-1] < gap:
-                if env[i] > env[peaks[-1]]:
-                    peaks[-1] = i
-            else:
-                peaks.append(i)
+        # Peak conditions: local maximum with sufficient height
+        is_peak = (env[i] > env[i - 1] and 
+                  env[i] > env[i + 1] and 
+                  env[i] > adaptive_threshold)
+        
+        if is_peak:
+            # Check if peak is sufficiently distinct from neighbors
+            neighbor_avg = (env[i-1] + env[i+1]) / 2
+            if env[i] > neighbor_avg * 1.2:  # Peak should be 20% higher than neighbors
+                if peaks and i - peaks[-1] < gap:
+                    # Replace closer peak if this one is stronger
+                    if env[i] > env[peaks[-1]]:
+                        peaks[-1] = i
+                else:
+                    peaks.append(i)
+    
     return [round(p * frame_dt, 4) for p in peaks]
 
 
@@ -113,6 +138,58 @@ def estimate_tempo(onsets: list[float], duration: float) -> float:
     diffs = diffs[diffs > 0.2]
     if diffs.size == 0:
         return 120.0
+    med = float(np.median(diffs))
+    if med <= 0:
+        return 120.0
+    bpm = 60.0 / med
+    while bpm < 70:
+        bpm *= 2
+    while bpm > 180:
+        bpm /= 2
+    return round(bpm, 1)
+
+
+def estimate_tempo_accurate(onsets: list[float], duration: float) -> float:
+    """Tempo estimation yang lebih akurat menggunakan autocorrelation."""
+    if len(onsets) < 4 or duration <= 0:
+        return 120.0
+    
+    # Convert onsets to time differences
+    diffs = np.diff(np.array(onsets))
+    diffs = diffs[diffs > 0.2]  # Filter out very short intervals
+    
+    if diffs.size == 0:
+        return 120.0
+    
+    # Use autocorrelation for better tempo estimation
+    # Calculate autocorrelation of intervals
+    corr = np.correlate(diffs, diffs, mode='full')
+    corr = corr[len(corr)//2:]  # Take positive lags
+    
+    # Find peaks in correlation
+    peak_indices = []
+    for i in range(1, len(corr)-1):
+        if corr[i] > corr[i-1] and corr[i] > corr[i+1] and corr[i] > np.mean(corr) * 0.3:
+            peak_indices.append(i)
+    
+    # Select the most prominent peak (usually the first significant one)
+    if peak_indices:
+        # Look for peaks that correspond to reasonable BPM ranges (60-200 BPM)
+        candidate_periods = [corr[i] for i in peak_indices if 0.3 <= 60.0 / diffs[0] / (i + 1) <= 3.0]
+        if candidate_periods:
+            best_peak_idx = peak_indices[np.argmax(candidate_periods)]
+            # Estimate period from lag
+            estimated_period = best_peak_idx / len(diffs)
+            if estimated_period > 0:
+                bpm = 60.0 / estimated_period
+                # Normalize to standard BPM range  
+                while bpm < 70:
+                    bpm *= 2
+                while bpm > 180:
+                    bpm /= 2
+                return round(bpm, 1)
+    
+    # Fallback to median-based estimation
     med = float(np.median(diffs))
     if med <= 0:
         return 120.0
@@ -161,7 +238,7 @@ def analyze_audio(path: str | Path, fallback_bpm: float = 120.0) -> AudioInfo:
     rms = _rms_envelope(x)
     flux, frame_dt = _onset_envelope(x)
     onsets = _detect_peaks(flux, frame_dt)
-    tempo = estimate_tempo(onsets, duration) or fallback_bpm
+    tempo = estimate_tempo_accurate(onsets, duration) or fallback_bpm
     # beats = onset yang selaras grid tempo
     beat_period = 60.0 / tempo
     beats: list[float] = []

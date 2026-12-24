@@ -16,23 +16,13 @@ class Effect:
     keyframes: list[Keyframe] = field(default_factory=list)
 
     def value_at(self, t_norm: float, param: str) -> float:
-        """Interpolasi linear permintaan parameter keyframe pada waktu normal 0..1."""
+        """Interpolasi parameter keyframe pada waktu normal 0..1 dengan kurva."""
+        from .keyframes import interpolate
         if param not in self.params:
             return 0.0
         base = float(self.params[param])
         kfs = self.keyframes
-        if not kfs:
-            return base
-        t_norm = min(max(t_norm, 0.0), 1.0)
-        if t_norm <= kfs[0].t:
-            return kfs[0].v
-        if t_norm >= kfs[-1].t:
-            return kfs[-1].v
-        for a, b in zip(kfs, kfs[1:]):
-            if a.t <= t_norm <= b.t:
-                f = 0.0 if b.t == a.t else (t_norm - a.t) / (b.t - a.t)
-                return a.v + (b.v - a.v) * f
-        return base
+        return interpolate(kfs, t_norm, base)
 
 
 @dataclass
