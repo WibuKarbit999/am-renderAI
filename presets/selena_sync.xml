@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Disetel dari analisis audio: 14.7s, ~123 BPM, frasa 4 beat (~1.95s),
+     intro pelan ~1.7s lalu energi memuncak di tiap 4 beat. -->
+<am-preset name="selena_sync" width="1080" height="1920" fps="30">
+  <effect type="velocity" amount="1.20" smooth="0.30"/>
+  <effect type="zoom" amount="1.10" keyframes="0:1.0;0.5:1.10;1:1.0"/>
+  <effect type="shake" amount="0.28"/>
+  <effect type="blur" amount="0.12"/>
+  <effect type="glow" amount="0.32"/>
+  <effect type="rgb_shift" amount="0.07"/>
+  <!-- potong tiap 4 beat biar pas dengan frasa musik -->
+  <beat every="4" offset="0" transition="whip" cut="beat"/>
+</am-preset>

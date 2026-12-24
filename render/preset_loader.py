@@ -7,6 +7,15 @@ from core.xml_parser import AMProject, load_presets
 from .presets import PRESETS, Preset
 
 _PRESET_DIR = Path(__file__).resolve().parent.parent / "presets"
+# Nama parameter kanonik yang dibaca Preset untuk tiap tipe <effect>.
+_EFFECT_KEY = {
+    "velocity": "velocity",
+    "zoom": "zoom",
+    "shake": "shake",
+    "blur": "blur",
+    "glow": "glow",
+    "rgb_shift": "rgb_shift",
+}
 
 
 def xml_presets() -> dict[str, AMProject]:
@@ -20,11 +29,15 @@ def all_presets() -> dict[str, Preset]:
         p = out.get(name)
         params: dict = dict(p.params) if p else {}
         for eff in proj.effects:
+            key = _EFFECT_KEY.get(eff.type)
             for k, v in eff.params.items():
-                params[k] = v
+                if k == "amount" and key:
+                    params[key] = v
+                elif k not in ("amount", "curve_name"):
+                    params[k] = v
         out[name] = Preset(
             name=name,
-            description=f"XML preset: {name}",
+            description=(p.description if p and p.description else f"XML preset: {name}"),
             width=proj.width or (p.width if p else 1080),
             height=proj.height or (p.height if p else 1920),
             fps=proj.fps or (p.fps if p else 30),

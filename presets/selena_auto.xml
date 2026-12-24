@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Dibuat otomatis dari audio: 14.7s, 123.1 BPM,
+     25 onset, intensitas 0.49. -->
+<am-preset name="selena_auto" width="1080" height="1920" fps="30">
+  <effect type="velocity" amount="1.27" smooth="0.43"/>
+  <effect type="zoom" amount="1.089" keyframes="0:1.0;0.5:1.089;1:1.0"/>
+  <effect type="shake" amount="0.28"/>
+  <effect type="blur" amount="0.16"/>
+  <effect type="glow" amount="0.31"/>
+  <effect type="rgb_shift" amount="0.07"/>
+  <beat every="4" offset="0" transition="whip" cut="beat"/>
+</am-preset>
