@@ -13,7 +13,9 @@ permintaan user.
 - Beat-sync cut: tiap N beat otomatis jadi titik potong.
 - Efek: velocity (speed ramp), zoom/shake, blur, glow, RGB shift, transisi
   (dissolve / whip / cut) via xfade.
-- CLI: `amr render`, `amr list`.
+- CLI: `amr render`, `amr list`, `amr analyze <audio>`, `amr auto <gambar/video...> -a <audio>`.
+- `amr auto` menganalisis audio (tempo, energi, onset), merekomendasikan jumlah
+  gambar ideal, membuat preset XML khusus audio di `presets/`, lalu merender.
 - Tes: `python3 -m unittest discover -s tests -v`.
 
 ## Setup
@@ -30,7 +32,9 @@ python3 cli/amr.py list
 python3 cli/amr.py render clip1.mp4 clip2.png -p velocity -a musik.mp3 -o output/out.mp4
 ```
 
-Opsi render: `-p` preset, `-a` audio, `--width`, `--height`, `--fps`, `-o` output.
+Opsi render: `-p` preset, `-a` audio, `--width`, `--height`, `--fps`, `-o` output,
+`--sequence "1,1,2,2"` (urutan clip per segmen, 1-based), `--upload` (upload hasil ke CDN).
+`--width/--height/--fps` default mengikuti preset.
 
 ## Format preset XML
 

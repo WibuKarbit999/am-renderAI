@@ -14,8 +14,18 @@ python3 cli/amr.py list
 # render: clip(s) + audio + preset + output
 python3 cli/amr.py render clip1.mp4 clip2.png -p velocity -a musik.mp3 -o output/out.mp4
 
-# opsi: --width --height --fps (default 1080x1920 30fps)
-# preset: smooth | velocity | twixtor | shake | glow | glitch (atau nama file XML di presets/)
+# opsi: --width --height --fps (default ikut preset: 1080x1920 30fps)
+# preset: smooth | velocity | twixtor | shake | glow | glitch | awakening
+#         (nama file XML di presets/)
+# --sequence 1,1,2,2 -> urutan clip per segmen (index 1-based)
+# --upload -> upload hasil render ke CDN
+
+# analisis audio + rekomendasi jumlah gambar/preset (tanpa render)
+python3 cli/amr.py analyze musik.mp3 --xml
+
+# auto: analisis audio -> buat preset khusus -> render
+# (clip bisa gambar dan/atau video; bisa juga URL CDN)
+python3 cli/amr.py auto img1.jpg img2.jpg -a musik.mp3 --upload -o output/auto.mp4
 ```
 
 ## Alur kerja agent

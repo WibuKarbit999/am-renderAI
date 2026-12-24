@@ -57,7 +57,9 @@ class Renderer:
 
     def render(self, clips: list[str | Path], audio: str | Path | None, preset: Preset,
                output: str | Path, beat_every: int | None = None,
-               transition: str | None = None, dry: bool = False) -> Path:
+               transition: str | None = None, dry: bool = False,
+               sequence: list[int] | None = None,
+               upload: bool = False) -> Path:
         if not clips:
             raise RenderError("Minimal 1 clip dibutuhkan.")
         # Resolusi input: izinkan path lokal & URL CDN
@@ -75,48 +77,47 @@ class Renderer:
             if is_audio_temp:
                 audio_temp = resolved_audio
         try:
-            info = analyze_audio(resolved_audio) if resolved_audio else None
-        except Exception as e:
-            # Bersihkan file temp jika gagal
-            for f in temp_files:
-                f.unlink(missing_ok=True)
-            if audio_temp:
-                audio_temp.unlink(missing_ok=True)
-            raise RenderError(f"Gagal analisis audio: {e}")
-            
-        duration = info.duration if info else self._fallback_duration(clips, preset)
-        beats = info.beats if info else []
-
-        every = beat_every if beat_every is not None else preset.beat_every
-        trans = transition if transition is not None else preset.transition
-        cuts = grid_cuts(duration, every, beats)
-        if len(cuts) < 2:
-            cuts = [0.0, max(duration, 1.0)]
-
-        output = Path(output)
-        output.parent.mkdir(parents=True, exist_ok=True)
-        tmp = Path(tempfile.mkdtemp(prefix="amr_"))
-        try:
-            segments = self._render_segments(clips, cuts, preset, info, tmp, dry=dry)
-            if dry:
-                return output
-            final = self._concat(segments, cuts, trans, audio, preset, output, tmp)
-            if dry:
-                return final
             try:
-                from core.cdn import upload_file
-                upload_result = upload_file(final)
-                print(f"CDN URL: {upload_result.path}")
+                info = analyze_audio(resolved_audio) if resolved_audio else None
             except Exception as e:
-                print(f"Peringatan: Gagal upload CDN ({e})")
-            return final
-        except Exception as e:
-            if not dry:
-                shutil.rmtree(tmp, ignore_errors=True)
-            raise RenderError(f"Gagal render: {e}")
+                raise RenderError(f"Gagal analisis audio: {e}")
+
+            duration = info.duration if info else self._fallback_duration(resolved_clips, preset)
+            beats = info.beats if info else []
+
+            every = beat_every if beat_every is not None else preset.beat_every
+            trans = transition if transition is not None else preset.transition
+            cuts = grid_cuts(duration, every, beats)
+            if len(cuts) < 2:
+                cuts = [0.0, max(duration, 1.0)]
+
+            output = Path(output)
+            output.parent.mkdir(parents=True, exist_ok=True)
+            tmp = Path(tempfile.mkdtemp(prefix="amr_"))
+            try:
+                segments = self._render_segments(resolved_clips, cuts, preset, info, tmp,
+                                                 dry=dry, sequence=sequence)
+                if dry:
+                    return output
+                final = self._concat(segments, cuts, trans, resolved_audio, preset, output, tmp)
+                if upload:
+                    try:
+                        from core.cdn import upload_file
+                        upload_result = upload_file(final)
+                        print(f"CDN URL: {upload_result.path}")
+                    except Exception as e:
+                        print(f"Peringatan: Gagal upload CDN ({e})")
+                return final
+            except Exception as e:
+                raise RenderError(f"Gagal render: {e}")
+            finally:
+                if tmp.exists():
+                    shutil.rmtree(tmp, ignore_errors=True)
         finally:
-            if not dry and tmp.exists():
-                shutil.rmtree(tmp, ignore_errors=True)
+            for f in temp_files:
+                Path(f).unlink(missing_ok=True)
+            if audio_temp:
+                Path(audio_temp).unlink(missing_ok=True)
 
     # ---------- internals ----------
 
@@ -130,13 +131,22 @@ class Renderer:
         return round(max(total, 1.0), 3)
 
     def _render_segments(self, clips: list[Path], cuts: list[float], preset: Preset,
-                         info: AudioInfo | None, tmp: Path, dry: bool = False) -> list[Path]:
+                         info: AudioInfo | None, tmp: Path, dry: bool = False,
+                         sequence: list[int] | None = None) -> list[Path]:
         seg_paths: list[Path] = []
         td = self._transition_sec(preset)
         n = len(cuts) - 1
         for i in range(n):
             seg_dur = max(0.1, cuts[i + 1] - cuts[i])
-            clip = clips[i % len(clips)]
+            if sequence:
+                idx = sequence[i % len(sequence)]
+            else:
+                idx = i % len(clips)
+            if not (0 <= idx < len(clips)):
+                raise RenderError(
+                    f"Sequence index {idx + 1} di luar jumlah clip ({len(clips)})"
+                )
+            clip = clips[idx]
             out = tmp / f"seg_{i:04d}.mp4"
             cmd = self._segment_cmd(clip, out, seg_dur + td, preset, info, i)
             if dry:
@@ -181,25 +191,12 @@ class Renderer:
 
         vf.append("eq=saturation=1.08:contrast=1.03")
 
-        if preset.glow > 0:
-            chain = ";".join([
-                "[v0]split[va][vb]",
-                f"[vb]gblur=sigma={6:.1f}[vg]",
-                f"[va][vg]blend=all_mode=screen:all_opacity={preset.glow:.2f}[vout]",
-            ])
-            vf_text = ",".join(vf) + f",{chain}"
-            v_label = "[vout]"
-        else:
-            vf_text = ",".join(vf)
-            v_label = "[v]"
-
         speed = max(0.1, preset.velocity)
         if is_img:
-            vf_text += ",setpts=PTS-STARTPTS"
+            vf.append("setpts=PTS-STARTPTS")
         else:
-            vf_text += f",setpts=PTS/{speed:.3f}"
+            vf.append(f"setpts=PTS/{speed:.3f}")
 
-        # filtergraph: [0:v] -> chain -> label akhir
         if preset.glow > 0:
             fg = (
                 "[0:v]" + ",".join(vf) + "[v0];"
